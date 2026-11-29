@@ -430,12 +430,7 @@ class PlaceableMotionAggregator {
 		this.restState.documentScaleX = documentTexture?.scaleX ?? 1;
 		this.restState.documentScaleY = documentTexture?.scaleY ?? 1;
 
-		const documentRestState = canvaslib.getDocumentRestState(placeable);
-		this.lastDocumentState = {
-			x: documentRestState.x,
-			y: documentRestState.y,
-			rotation: documentRestState.rotation,
-		};
+		this.lastDocumentState = canvaslib.getDocumentRestState(placeable);
 
 		// `.moveTo` takes document-space coords; `target.position` is
 		// mesh-space. Token and Drawing are center-anchored; Tile is
@@ -489,12 +484,52 @@ class PlaceableMotionAggregator {
 			const documentChangedX = documentRestState.x !== this.lastDocumentState.x;
 			const documentChangedY = documentRestState.y !== this.lastDocumentState.y;
 			const documentChangedRotation = documentRestState.rotation !== this.lastDocumentState.rotation;
+			const documentChangedTint = documentRestState.tint !== this.lastDocumentState.tint;
+			const documentChangedAlpha = documentRestState.alpha !== this.lastDocumentState.alpha;
+			const documentChangedSize =
+				documentRestState.width !== this.lastDocumentState.width ||
+				documentRestState.height !== this.lastDocumentState.height ||
+				documentRestState.scaleX !== this.lastDocumentState.scaleX ||
+				documentRestState.scaleY !== this.lastDocumentState.scaleY;
 
-			if (documentChangedX || documentChangedY || documentChangedRotation) {
-				// persistUntilUpdate motions: drain on the document update.
+			if (
+				documentChangedX || documentChangedY || documentChangedRotation ||
+				documentChangedTint || documentChangedAlpha || documentChangedSize
+			) {
 				for (const motion of this.motions) {
 					if (motion.persistUntilUpdate) motion.markDone();
 				}
+			}
+
+			// Foundry's refreshMesh / refreshSize have already rewritten the
+			// mesh's tint and scale from the document this frame, so those
+			// are the new rest values. A Tile's document alpha goes to the
+			// mesh's occlusion alpha and leaves `target.alpha` alone, so only
+			// a Token re-reads its rest alpha.
+			if (documentChangedTint) {
+				this.restState.tint = target.tint ?? 0xffffff;
+				this.lastDocumentState.tint = documentRestState.tint;
+			}
+			if (documentChangedAlpha) {
+				if (placeable instanceof foundry.canvas.placeables.Token) {
+					this.restState.alpha = target.alpha;
+				}
+				this.lastDocumentState.alpha = documentRestState.alpha;
+			}
+			if (documentChangedSize) {
+				if (documentRestState.scaleX !== null) {
+					this.restState.scaleX = target.scale.x;
+					this.restState.scaleY = target.scale.y;
+					this.restState.documentScaleX = documentRestState.scaleX;
+					this.restState.documentScaleY = documentRestState.scaleY;
+				}
+				this.lastDocumentState.width = documentRestState.width;
+				this.lastDocumentState.height = documentRestState.height;
+				this.lastDocumentState.scaleX = documentRestState.scaleX;
+				this.lastDocumentState.scaleY = documentRestState.scaleY;
+			}
+
+			if (documentChangedX || documentChangedY || documentChangedRotation) {
 				// Per-axis re-snapshot. Foundry's `_refreshPosition` /
 				// `_refreshRotation` only fired on axes whose document field
 				// changed (see Token#_onAnimationUpdate at token.mjs:2424,

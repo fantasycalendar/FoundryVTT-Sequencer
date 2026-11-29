@@ -80,10 +80,11 @@ export default class MotionSection extends Section {
 
 	/**
 	 * Plays the motion forward, then holds the displaced position until the
-	 * placeable's document is updated (position or rotation). The document
-	 * update ends the motion without playing a return animation. Useful
-	 * when the document will be moved to the displaced position so the
-	 * sprite stays put with no visible snap.
+	 * placeable's document is updated (position, rotation, size, scale,
+	 * opacity, or tint; drawings only position, rotation, or size). The
+	 * document update ends the motion without playing a return animation.
+	 * Useful when the document will be moved to the displaced position, or
+	 * given the tinted color, so the sprite stays put with no visible snap.
 	 *
 	 * Mutually exclusive with `.persist()`.
 	 *

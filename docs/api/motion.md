@@ -461,7 +461,7 @@ A persistent motion that doesn't have an explicit return animation (every call u
 
 `.persistUntilUpdate()`
 
-Plays the motion forward, then holds the displaced position until the placeable's document is updated (position or rotation). The document update ends the motion without playing a return animation. Useful when the document will be moved to the displaced position so the sprite stays put with no visible snap.
+Plays the motion forward, then holds the displaced position until the placeable's document is updated (position, rotation, size, scale, opacity, or tint). The document update ends the motion without playing a return animation. Useful when the document will be moved to the displaced position so the sprite stays put with no visible snap.
 
 The intended pattern is "play a visual transition, then write the result to the document":
 
@@ -484,9 +484,24 @@ new Sequence()
 
 The motion delivers the visual transition. The document update lands at the displaced position. No snap.
 
-The update that ends the motion is a change to the placeable's **position or rotation**. Other document changes (image, name, elevation, and so on) do not end it.
+The update that ends the motion is a change to the placeable's **position, rotation, size, scale, opacity, or tint**. Other document changes (image, name, elevation, and so on) do not end it. Drawings only end it on position, rotation, or size changes.
 
-The hold works with any combination of motions, so it also serves as a general "until this thing moves" trigger: a token tinted red until it takes its turn and moves, or one enlarged until it's repositioned. The no-snap handoff only covers position and rotation, the things a document update can land on. Held scale, opacity, or tint changes return to normal instantly when the update arrives, since the document has nothing to catch them.
+The same pattern works for a color fade: tint with `.tintTo()`, then write the color to the document.
+
+```js
+new Sequence()
+    .motion()
+        .on(tile)
+        .tintTo("#888888", { duration: 5000, return: false })
+        .persistUntilUpdate()
+    .wait(5000)
+    .animation()
+        .on(tile)
+        .tint("#888888")
+    .play()
+```
+
+The hold works with any combination of motions, so it also serves as a general "until this thing moves" trigger: a token tinted red until it takes its turn and moves, or one enlarged until it's repositioned. A held change the update doesn't land on returns to normal instantly when the update arrives: a held tint snaps back when the token moves, and a held position snaps back when the tint changes.
 
 Cannot be combined with [`.persist()`](#persist) - use one or the other.
 

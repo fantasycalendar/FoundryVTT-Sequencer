@@ -1,5 +1,8 @@
 ## Changelog
 
+# Version 4.3.2
+- *Motions* - Fixed `.persistUntilUpdate()` not ending the motion when the placeable's tint, opacity, size, or scale was updated, causing `.tintTo()` fades to get stuck or stop partway
+
 # Version 4.3.1
 - *Sequencer* - Fixed `.play({ remote: true })` not playing the sequence for other players (thank you MrVauxs on github!)
 - *Sequencer* - Fixed `.delay()` being ignored when using `.play({ remote: true })`

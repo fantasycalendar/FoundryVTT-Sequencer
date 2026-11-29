@@ -1392,28 +1392,55 @@ export function getMotionTarget(placeable) {
 }
 
 /**
- * Gets a placeable's position and rotation at a given time, for caching purposes
- * and comparing against any updated values as a part of the document's update
- * cycle
+ * Gets a placeable's position, rotation, tint, alpha, and size at a given time,
+ * for caching purposes and comparing against any updated values as a part of
+ * the document's update cycle. Drawings have no tint, alpha, or texture scale
+ * fields, so those come back as `null`.
  *
  * @param {object} placeable
- * @returns {{x: number, y: number, rotation: number}|null}
+ * @returns {{x: number, y: number, rotation: number, tint: number|null,
+ *            alpha: number|null, width: number, height: number,
+ *            scaleX: number|null, scaleY: number|null}|null}
  */
 export function getDocumentRestState(placeable) {
 	if (!placeable?.document) return null;
-	if (placeable instanceof foundry.canvas.placeables.Token || placeable instanceof foundry.canvas.placeables.Drawing) {
+	const document = placeable.document;
+	if (placeable instanceof foundry.canvas.placeables.Drawing) {
 		return {
-			x: placeable.document.x,
-			y: placeable.document.y,
-			rotation: placeable.document.rotation ?? 0,
+			x: document.x,
+			y: document.y,
+			rotation: document.rotation ?? 0,
+			tint: null,
+			alpha: null,
+			width: document.shape.width,
+			height: document.shape.height,
+			scaleX: null,
+			scaleY: null,
+		};
+	}
+	const appearance = {
+		tint: Number(document.texture.tint ?? 0xffffff),
+		alpha: document.alpha,
+		width: document.width,
+		height: document.height,
+		scaleX: document.texture.scaleX,
+		scaleY: document.texture.scaleY,
+	};
+	if (placeable instanceof foundry.canvas.placeables.Token) {
+		return {
+			x: document.x,
+			y: document.y,
+			rotation: document.rotation ?? 0,
+			...appearance,
 		};
 	}
 	if (placeable instanceof foundry.canvas.placeables.Tile) {
-		const shape = placeable.document.shape;
+		const shape = document.shape;
 		return {
 			x: shape.x,
 			y: shape.y,
 			rotation: shape.rotation ?? 0,
+			...appearance,
 		};
 	}
 	return null;
