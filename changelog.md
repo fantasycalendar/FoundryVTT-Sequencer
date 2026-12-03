@@ -2,6 +2,8 @@
 
 # Version 4.3.2
 - *Sequencer* - Updated Portuguese localization (thank you Kharmans on github!)
+- *Effects* - Fixed effects using `.filter()` or mask shapes showing on top of tokens and lighting when a region was visible on the scene (thank you aljames-arctic on github!)
+- *Effects* - Fixed effects using `.mask()` or mask shapes showing a deprecation warning in the console on Foundry v14
 - *Motions* - Fixed `.persistUntilUpdate()` not ending the motion when the placeable's tint, opacity, size, or scale was updated, causing `.tintTo()` fades to get stuck or stop partway
 
 # Version 4.3.1
