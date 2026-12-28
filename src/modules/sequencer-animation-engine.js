@@ -153,7 +153,7 @@ const SequencerAnimationEngine = {
 			};
 		}
 
-		if (attribute?.looping && attribute?.indefinite) {
+		if (attribute?.looping && (attribute?.indefinite || !attribute.loops)) {
 			this._handleIndefiniteLoop(attribute);
 		} else if (attribute?.looping) {
 			this._handleLoops(attribute);
@@ -225,20 +225,15 @@ const SequencerAnimationEngine = {
 	_handleLoops(attribute) {
 		this._handleBaseLoop(attribute);
 
-		attribute.durationDone += this.ticker.deltaMS;
-		attribute.overallProgress = attribute.durationDone / attribute.duration;
-
-		if (
-			attribute.progress >= 1.0 &&
-			attribute.loopsDone === attribute.loops * 2
-		) {
+		if (attribute.loopsDone >= attribute.loops * this.loopStepCount(attribute)) {
 			attribute.finishing = true;
-			attribute.value = attribute.values[attribute.index];
+			attribute.value = attribute.pingPong ? attribute.values[0] : attribute.values.at(-1);
 		}
+	},
 
-		if (attribute.overallProgress >= 1.0) {
-			attribute.finishing = true;
-		}
+	loopStepCount(attribute) {
+		const valueCount = Math.max(attribute.values.length, 2);
+		return attribute.pingPong ? valueCount : valueCount - 1;
 	},
 
 	_handleDefault(attribute) {

@@ -1889,9 +1889,9 @@ export default class CanvasEffect extends PIXI.Container {
 				? Math.max(
 					...this.data.animations.map((animation) => {
 						if (animation.looping) {
-							if (animation.loops === 0) return 0;
+							if (!animation.loops) return 0;
 							return (
-								(animation?.duration ?? 0) * (animation?.loops ?? 0) +
+								(animation?.duration ?? 0) * animation.loops * SequencerAnimationEngine.loopStepCount(animation) +
 								(animation?.delay ?? 0)
 							);
 						} else {
