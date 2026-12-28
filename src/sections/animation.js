@@ -299,20 +299,22 @@ class AnimationSection extends Section {
 	_getClosestSquare(origin, target) {
 		let originLoc = canvaslib.get_object_position(origin, { exact: true, ignoreMotion: true });
 		let targetLoc = canvaslib.get_object_position(target, { exact: true, ignoreMotion: true });
+		let originTopLeft = canvaslib.get_object_top_left(origin, { ignoreMotion: true });
+		let targetTopLeft = canvaslib.get_object_top_left(target, { ignoreMotion: true });
 
 		let originDimensions = canvaslib.get_object_dimensions(origin);
 		let targetDimensions = canvaslib.get_object_dimensions(target);
 
 		let originBottom = Math.max(
-			originDimensions.width - canvas.grid.size,
-			canvas.grid.size
-		);
-		let originRight = Math.max(
 			originDimensions.height - canvas.grid.size,
 			canvas.grid.size
 		);
+		let originRight = Math.max(
+			originDimensions.width - canvas.grid.size,
+			canvas.grid.size
+		);
 
-		let ray = new foundry.canvas.geometry.Ray(originLoc, targetLoc);
+		let ray = new foundry.canvas.geometry.Ray(originTopLeft, targetTopLeft);
 
 		let dx = ray.dx;
 		let dy = ray.dy;
@@ -320,7 +322,7 @@ class AnimationSection extends Section {
 		if (dx > 0 && Math.abs(dx) > originRight) {
 			dx -= originDimensions.width;
 		} else if (dx < 0 && Math.abs(dx) > targetDimensions.width) {
-			dx += targetDimensions.height;
+			dx += targetDimensions.width;
 		} else {
 			dx = 0;
 		}
@@ -616,12 +618,14 @@ class AnimationSection extends Section {
 				? this._opacity
 				: this._originObject.alpha ?? 1.0;
 
+			const fadeOutStart = Math.max(overallDuration - this._fadeOut.duration + this._fadeOut.delay, 0);
+
 			if (this._originObject instanceof TokenDocument) {
 				scheduledUpdates.push(this._scheduleUpdate(async () => {
 					await this._updateObject(this._originObject, { alpha: 0 }, true, {
 						duration: this._fadeOut.duration
 					});
-				}, this._fadeOut.delay ?? 0));
+				}, fadeOutStart));
 			} else {
 				animData.attributes.push({
 					name: "alpha",
@@ -631,15 +635,12 @@ class AnimationSection extends Section {
 					done: false,
 					duration: this._fadeOut.duration,
 					durationDone: 0,
-					delay: overallDuration - this._fadeOut.duration,
+					delay: fadeOutStart,
 					ease: this._fadeOut.ease,
 				});
 			}
 
-			let fadeOutDuration = this._fadeOut.duration + this._fadeOut.delay;
-
-			overallDuration =
-				overallDuration > fadeOutDuration ? overallDuration : fadeOutDuration;
+			overallDuration = Math.max(overallDuration, fadeOutStart + this._fadeOut.duration);
 		}
 
 		if (this._fadeOutAudio && this._originObject?.video?.volume !== undefined) {
@@ -671,6 +672,8 @@ class AnimationSection extends Section {
 		if (this._rotateOut) {
 			let from = this._rotateOut.value;
 			let to = this._angle ? this._angle : this._originObject.rotation;
+
+			const rotateOutStart = Math.max(overallDuration - this._rotateOut.duration + this._rotateOut.delay, 0);
 
 			if (this._rotateIn) from += this._rotateIn.value;
 
@@ -704,17 +707,12 @@ class AnimationSection extends Section {
 					done: false,
 					duration: this._rotateOut.duration,
 					durationDone: 0,
-					delay: overallDuration - this._rotateOut.duration,
+					delay: rotateOutStart,
 					ease: this._rotateOut.ease,
 				});
 			}
 
-			let rotateOutDuration = this._rotateOut.duration + this._rotateOut.delay;
-
-			overallDuration =
-				overallDuration > rotateOutDuration
-					? overallDuration
-					: rotateOutDuration;
+			overallDuration = Math.max(overallDuration, rotateOutStart + this._rotateOut.duration);
 		}
 
 		if (this._teleportTo) {

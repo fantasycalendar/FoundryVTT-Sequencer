@@ -377,6 +377,17 @@ export function get_object_position(
   return pos;
 }
 
+export function get_object_top_left(obj, { ignoreMotion = false } = {}) {
+  const pos = get_object_position(obj, { exact: true, ignoreMotion });
+  const placeable = obj?._object ?? obj?.object ?? obj;
+  if (CONSTANTS.IS_V14 && placeable instanceof foundry.canvas.placeables.Tile) {
+    const { width, height, anchorX, anchorY } = placeable.document.shape;
+    pos.x -= width * anchorX;
+    pos.y -= height * anchorY;
+  }
+  return pos;
+}
+
 export function get_random_offset(target, randomOffset, twister = false) {
   let { width, height } = get_object_dimensions(target, true);
 
