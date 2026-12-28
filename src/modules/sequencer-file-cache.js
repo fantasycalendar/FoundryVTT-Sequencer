@@ -158,6 +158,9 @@ const SequencerFileCache = {
       )
       return undefined
     }
+    if (result) {
+      this.registerSpritesheet(inSrc, result.spritesheet)
+    }
     return result?.spritesheet
   },
 

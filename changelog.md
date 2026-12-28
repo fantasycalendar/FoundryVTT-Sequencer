@@ -2,6 +2,7 @@
 
 # Version 4.3.3
 - *Effects* - Fixed `.stretchTo()` on line or cone regions with more than one section, such as Wind Wall, stretching over a distance of 0
+- *Effects* - Fixed persistent effects causing errors when another effect using the same file ended right after it started
 - *Animations* - Fixed animations doing nothing when played by a GM other than the active GM
 
 # Version 4.3.2
