@@ -81,17 +81,21 @@ export default class SequencerSoundManager {
 			if (doc instanceof foundry.documents.Actor && doc.prototypeToken.actorLink) {
 				for (let token of doc.getActiveTokens()) {
 					let tokenSounds = foundry.utils.deepClone(sounds);
-					docSoundsMap[token.document.uuid] = tokenSounds.map(([id, sound]) => {
+					let repointedSounds = tokenSounds.map(([id, sound]) => {
 						if (lib.is_UUID(sound.source)) {
 							sound.source = token.document.uuid;
 						}
 						sound.sceneId = canvas.scene.id;
 						return [id, sound];
 					})
+
+					docSoundsMap[token.document.uuid] ??= [];
+					docSoundsMap[token.document.uuid].push(repointedSounds);
 				}
 			} else if (doc) {
 				if (doc === canvas.scene || doc.parent?.id === canvas.scene.id) {
-					docSoundsMap[uuid] = sounds;
+					docSoundsMap[uuid] ??= [];
+					docSoundsMap[uuid].push(...sounds);
 				}
 			} else {
 				soundsToRemove[uuid] = sounds;

@@ -4,6 +4,7 @@
 - *Effects* - Fixed `.stretchTo()` on line or cone regions with more than one section, such as Wind Wall, stretching over a distance of 0
 - *Effects* - Fixed persistent effects causing errors when another effect using the same file ended right after it started
 - *Effects* - Fixed `.stretchTo()` with `requiresLineOfSight: true` throwing an error, and ending the effect while the line of sight was clear
+- *Effects & Sounds* - Fixed a linked token's persistent effects & sounds not coming back after reloading Foundry or switching scenes when its actor also had elements using `persistTokenPrototype`
 - *Animations* - Fixed animations doing nothing when played by a GM other than the active GM
 
 # Version 4.3.2

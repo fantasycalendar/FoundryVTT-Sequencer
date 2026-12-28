@@ -493,14 +493,18 @@ export default class SequencerEffectManager {
 			if (doc instanceof foundry.documents.Actor && doc.prototypeToken.actorLink) {
 				for (let token of doc.getActiveTokens()) {
 					let tokenEffects = foundry.utils.deepClone(effects);
-					docEffectsMap[token.document.uuid] = tokenEffects.map(([id, effect]) => {
+					let repointedEffects = tokenEffects.map(([id, effect]) => {
 						this._repointEffectDataToDocument(effect, token.document.uuid);
 						return [id, effect];
-					})
+					});
+
+					docEffectsMap[token.document.uuid] ??= []
+					docEffectsMap[token.document.uuid].push(...repointedEffects);
 				}
 			} else if (doc) {
 				if (doc === canvas.scene || doc.parent?.id === canvas.scene.id) {
-					docEffectsMap[uuid] = effects;
+					docEffectsMap[uuid] ??= [];
+					docEffectsMap[uuid].push(...effects);
 				}
 			} else {
 				effectsToRemove[uuid] = effects;
