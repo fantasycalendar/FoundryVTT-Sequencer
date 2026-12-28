@@ -120,12 +120,10 @@ export default class SequencerSoundManager {
 	 * Tears down persisting sounds when the scene is unloaded
 	 */
 	static tearDownPersistentSounds() {
-		return Promise.allSettled(
-			this.sounds.map((sound) => {
-				SequenceManager.RunningSounds.delete(sound._id);
-				return sound.stop();
-			})
-		);
+		for (const sound of this.sounds) {
+			SequenceManager.RunningSounds.delete(sound.id);
+			sound.destroy();
+		}
 	}
 
 	/**

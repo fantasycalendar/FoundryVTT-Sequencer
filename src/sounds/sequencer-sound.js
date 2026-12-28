@@ -302,12 +302,21 @@ const placed_sound_mixin = (base_class) =>
 			}
 		}
 
-		stop() {
+		_stopPlayback() {
 			canvas.app.ticker.remove(this.update, this);
 			if (this.panner) {
 				this.panner.disconnect();
 			}
+		}
+
+		stop() {
+			this._stopPlayback();
 			super.stop();
+		}
+
+		destroy() {
+			this._stopPlayback();
+			super.destroy();
 		}
 	};
 
@@ -921,6 +930,13 @@ export class SequencerSound {
 				this.#resolve();
 			}, stopWaitDuration);
 		}
+		this.state = SOUND_STATES.ENDED;
+		this.sound.stop();
+		this.#resolve();
+	}
+
+	destroy() {
+		SequencerAnimationEngine.endAnimations(this.id);
 		this.state = SOUND_STATES.ENDED;
 		this.sound.stop();
 		this.#resolve();
