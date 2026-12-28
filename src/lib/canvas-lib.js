@@ -249,26 +249,18 @@ export function get_object_position(
 
   let pos = {};
 	if (obj instanceof foundry.canvas.placeables.Region){
-		if(obj.document.shapes.length > 1){
+		const shapes = obj.document.shapes;
+		if (is_directional_region_shapes(shapes)) {
+			const ray = (measure ? shapes.at(-1) : shapes[0]).measuredSegments[0].ray;
+			const endpoint = measure ? ray.B : ray.A;
+			pos.x = endpoint.x;
+			pos.y = endpoint.y;
+		} else if (shapes.length > 1) {
 			pos.x = obj.bounds.x + obj.bounds.width/2;
 			pos.y = obj.bounds.y + obj.bounds.height/2;
-		}else{
-			let firstShape = obj.document.shapes[0];
-			switch(firstShape.type){
-				case "cone":
-				case "line":
-					if (!measure) {
-						pos.x = firstShape.measuredSegments[0].ray.A.x;
-						pos.y = firstShape.measuredSegments[0].ray.A.y;
-					} else {
-						pos.x = firstShape.measuredSegments[0].ray.B.x;
-						pos.y = firstShape.measuredSegments[0].ray.B.y;
-					}
-					break;
-				default:
-					pos.x = firstShape.center.x;
-					pos.y = firstShape.center.y;
-			}
+		} else {
+			pos.x = shapes[0].center.x;
+			pos.y = shapes[0].center.y;
 		}
 	} else if (obj instanceof foundry.canvas.placeables.MeasuredTemplate) {
 		if (measure) {
@@ -658,8 +650,20 @@ export function create_drawing_mask_shape(doc) {
 }
 
 /**
- * For single-shape Regions with a directional shape (line, cone), returns
- * endpoint A at `!measure` and endpoint B at `measure`. Null otherwise.
+ * Whether every shape is directional (line, cone), so the shapes run from
+ * the first shape's start to the last shape's end.
+ *
+ * @param {object[]|null|undefined} shapes
+ * @returns {boolean}
+ */
+function is_directional_region_shapes(shapes) {
+  return !!shapes?.length && shapes.every((shape) => shape?.type === "line" || shape?.type === "cone");
+}
+
+/**
+ * For Regions made only of directional shapes (line, cone), returns the
+ * first shape's start at `!measure` and the last shape's end at `measure`.
+ * Null otherwise.
  *
  * @param {foundry.abstract.Document|null|undefined} doc
  * @param {{measure?: boolean}} [options]
@@ -668,9 +672,8 @@ export function create_drawing_mask_shape(doc) {
 function compute_region_directional_endpoint(doc, { measure = false } = {}) {
   if (doc?.documentName !== "Region") return null;
   const shapes = doc.shapes;
-  if (!shapes || shapes.length !== 1) return null;
-  const shape = shapes[0];
-  if (shape?.type !== "line" && shape?.type !== "cone") return null;
+  if (!is_directional_region_shapes(shapes)) return null;
+  const shape = measure ? shapes.at(-1) : shapes[0];
 
   const ox = shape.x ?? 0;
   const oy = shape.y ?? 0;

@@ -1,5 +1,8 @@
 ## Changelog
 
+# Version 4.3.3
+- *Effects* - Fixed `.stretchTo()` on line or cone regions with more than one section, such as Wind Wall, stretching over a distance of 0
+
 # Version 4.3.2
 - *Sequencer* - Updated Portuguese localization (thank you Kharmans on github!)
 - *Effects* - Fixed effects using `.filter()` or mask shapes showing on top of tokens and lighting when a region was visible on the scene (thank you aljames-arctic on github!)
