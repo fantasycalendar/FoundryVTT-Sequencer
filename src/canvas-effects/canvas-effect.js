@@ -3195,15 +3195,17 @@ export default class CanvasEffect extends PIXI.Container {
 		)
 			return true;
 
-		const ray = new foundry.canvas.geometry.Ray(this.sourcePosition, this.targetPosition);
+		const lineOfSightBlocked = CONFIG.Canvas.polygonBackends.sight.testCollision(
+			this.sourcePosition,
+			this.targetPosition,
+			{ type: "sight", mode: "any" }
+		);
 
-		const blockingObjects = canvas.walls.checkCollision(ray, { type: "sight" });
-
-		if (!blockingObjects.length && !this.data.stretchTo?.hideLineOfSight) {
+		if (lineOfSightBlocked && !this.data.stretchTo?.hideLineOfSight) {
 			SequencerEffectManager.endEffects({ effects: this });
 		}
 
-		return !blockingObjects.length;
+		return !lineOfSightBlocked;
 	}
 
 	/**
