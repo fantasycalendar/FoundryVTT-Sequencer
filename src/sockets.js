@@ -121,7 +121,7 @@ export class SequencerSocket {
 
 	executeAsGM(type, ...args) {
 		let data = { senderId: game.user.id, sendType: RECIPIENT_TYPES.GM, type, payload: args };
-		if(game.user.isGM){
+		if(game.user.isActiveGM){
 			return this._executeSocket(data);
 		}
 		if(!game.users.activeGM){
