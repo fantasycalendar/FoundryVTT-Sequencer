@@ -120,7 +120,7 @@ const placed_sound_mixin = (base_class) =>
 		}
 
 		/**
-		 * Works out the volume, muffled state, and stereo pan for the sound's listeners.
+		 * Works out the volume, muffled state, and stereo pan for the loudest listener.
 		 * A volume of 0 means no listener can hear the sound right now.
 		 *
 		 * @returns {{volume: number, muffled: boolean, pan: number}}
@@ -155,13 +155,17 @@ const placed_sound_mixin = (base_class) =>
 			const config = { sound: this.sound, source, listener: undefined, volume: 0, walls, muffled: false, pan: 0 };
 
 			const volume = this.data.volume ?? 0.8;
-			// Configure playback volume using the closest listener position
 			const listeners = (gmAlways && game.user.isGM) ? [sourcePosition] : canvas.sounds.getListenerPositions();
 			for (const listener of listeners) {
 				const listenerVolume = volume * source.getVolumeMultiplier(listener, { easing });
-				Object.assign(config, { listener, volume: listenerVolume });
-				const ray = new foundry.canvas.geometry.Ray(listener, sourcePosition);
-				if (this.data.panSound?.active && ray.distance > 0) {
+				if (listenerVolume > config.volume) {
+					Object.assign(config, { listener, volume: listenerVolume });
+				}
+			}
+
+			if (this.data.panSound?.active && config.listener) {
+				const ray = new foundry.canvas.geometry.Ray(config.listener, sourcePosition);
+				if (ray.distance > 0) {
 					const normalizedX = ray.dx / ray.distance; // -1..1
 
 					const pannedValue = soundlib.ease_pan_value(normalizedX, 1.6);
