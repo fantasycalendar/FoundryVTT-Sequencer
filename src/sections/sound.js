@@ -67,7 +67,7 @@ class SoundSection extends Section {
 
 	/**
 	 * Sets the radius (in scene units) within which the sound is audible. Requires `.atLocation()` to be set,
-	 * otherwise the sound remains global.
+	 * otherwise the sound remains global. Defaults to 5 grid squares.
 	 *
 	 * @param {number} inNumber
 	 * @returns {SoundSection}

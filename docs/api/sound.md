@@ -405,7 +405,9 @@ Examples:
 
 Radius in number of feet (or other units) this sound will be played within. The distance is determined by the scene's Grid Scale.
 
-**Note:** Requires `.atLocation()` to be called as well, or the sound will still be global.
+**Notes:**
+- Defaults to 5 grid squares
+- Requires `.atLocation()` to be called as well, or the sound will still be global.
 
 
 ## On Levels

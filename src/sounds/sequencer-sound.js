@@ -47,6 +47,15 @@ const placed_sound_mixin = (base_class) =>
 			return "volume_multiplier";
 		}
 
+		/**
+		 * The radius in scene units, defaulting to 5 grid squares.
+		 *
+		 * @returns {number}
+		 */
+		get radius() {
+			return this.data.locationOptions?.radius ?? canvas.grid.distance * 5;
+		}
+
 		async load(){
 			await super.load();
 			this.movementDuration = this.totalDuration;
@@ -105,8 +114,7 @@ const placed_sound_mixin = (base_class) =>
 				easing = true,
 				walls = false,
 				gmAlways = false,
-				sourceData,
-				radius = 1
+				sourceData
 			} = this.data.locationOptions ?? {};
 
 			const sourcePosition = this.sourcePosition;
@@ -121,7 +129,7 @@ const placed_sound_mixin = (base_class) =>
 				x: sourcePosition.x,
 				y: sourcePosition.y,
 				elevation: sourcePosition.elevation ?? 0,
-				radius: canvas.dimensions.distancePixels * radius,
+				radius: canvas.dimensions.distancePixels * this.radius,
 				walls,
 				...resolvedSourceData
 			});
@@ -148,7 +156,7 @@ const placed_sound_mixin = (base_class) =>
 					if (this.data.panSound?.innerEaseDistance > 0) {
 						const innerEaseDistance = this.data.panSound?.innerEaseDistance || 0;
 						const outerEaseDistance = (
-							this.data.panSound?.outerEaseDistance || Math.min(innerEaseDistance * 2, radius)
+							this.data.panSound?.outerEaseDistance || Math.min(innerEaseDistance * 2, this.radius)
 						);
 						const innerEaseDistancePixels = (innerEaseDistance / canvas.grid.distance) * canvas.grid.size;
 						const outerEaseDistancePixels = (outerEaseDistance / canvas.grid.distance) * canvas.grid.size;

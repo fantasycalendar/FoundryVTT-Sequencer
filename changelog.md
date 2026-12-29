@@ -11,6 +11,7 @@
 - *Sounds* - Fixed sounds using `.atLocation()` playing at the volume of the last selected token instead of the closest one
 - *Sounds* - Fixed sounds using `.atLocation()` getting stuck in the Sequencer Manager when no one could hear them
 - *Sounds* - Fixed `.baseEffect()` not applying after a sound stopped being muffled by a wall, and looping sounds using `.baseEffect()` or `.muffledEffect()` sounding more muffled every time they looped
+- *Sounds* - Fixed sounds using `.atLocation()` without `.radius()` not being heard on Foundry v14, they now default to a radius of 5 grid squares
 - *Animations* - Fixed animations doing nothing when played by a GM other than the active GM
 - *Animations* - Fixed `.closestSquare()` moving tiles, and tokens that aren't square, to the wrong spot
 - *Animations* - Fixed `.fadeOut()` and `.rotateOut()` on tokens starting at the beginning of the animation, and their `delay` being ignored on tiles
