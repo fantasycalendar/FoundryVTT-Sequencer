@@ -190,8 +190,7 @@ export default class Sequence {
 								`macro - Macro '${macro[3]}' was not found in compendium '${macro[1]}.${macro[2]}'`
 							);
 						}
-						macro = new Macro(macroData);
-						macro.ownership.default = CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER;
+						macro = macroData;
 					}
 
           await macro.execute(args);
