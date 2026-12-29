@@ -71,80 +71,23 @@ const placed_sound_mixin = (base_class) =>
 		update() {
 			if (this.state !== SOUND_STATES.PLAYING) return;
 
-			let volume = this.data.volume ?? 0.8;
-
-			let {
-				easing = true,
-				walls = false,
-				gmAlways = false,
-				sourceData,
-				radius = 1,
+			const {
 				muffledEffect = { type: "lowpass", intensity: 5 }
 			} = this.data.locationOptions ?? {};
 
-			let sourcePosition = this.sourcePosition;
-
-			// Reuse a single empty fallback so the per-frame cache in
-			// _resolveLevelForSourceData stays hot.
-			sourceData ??= (this._emptySourceData ??= {});
-			const resolvedSourceData = this._resolveLevelForSourceData(sourceData, sourcePosition);
-
-			const source = new CONFIG.Canvas.soundSourceClass({ object: null });
-			source.initialize({
-				x: sourcePosition.x,
-				y: sourcePosition.y,
-				elevation: sourcePosition.elevation ?? 0,
-				radius: canvas.dimensions.distancePixels * radius,
-				walls,
-				...resolvedSourceData
-			});
-
-			const config = { sound: this.sound, source, listener: undefined, volume: 0, walls, muffled: false, pan: 0 };
-
-			// Configure playback volume using the closest listener position
-			const listeners = (gmAlways && game.user.isGM) ? [sourcePosition] : canvas.sounds.getListenerPositions();
-			for (const l of listeners) {
-				const v = volume * source.getVolumeMultiplier(l, { easing });
-				Object.assign(config, { listener: l, volume: v });
-				let ray = new foundry.canvas.geometry.Ray(l, sourcePosition)
-				if(this.data.panSound?.active && ray.distance > 0) {
-					const normalized_x = ray.dx / ray.distance; // -1..1
-
-					const panned_value = soundlib.ease_pan_value(normalized_x, 1.6);
-					let pan_ease_factor = 1.0;
-
-					if(this.data.panSound?.innerEaseDistance > 0) {
-						const inner_ease_distance = this.data.panSound?.innerEaseDistance || 0;
-						const outer_ease_distance = (
-							this.data.panSound?.outerEaseDistance || Math.min(inner_ease_distance * 2, this.data.locationOptions?.radius ?? 1)
-						);
-						const inner_ease_distance_pixels = (inner_ease_distance / canvas.grid.distance) * canvas.grid.size;
-						const outer_ease_distance_pixels = (outer_ease_distance / canvas.grid.distance) * canvas.grid.size;
-						pan_ease_factor = soundlib.calculate_pan_factor(ray.distance, inner_ease_distance_pixels, outer_ease_distance_pixels);
-					}
-
-					// Within the ease distance => closer to 0, beyond it => full pan
-					config.pan = panned_value * pan_ease_factor;
-				}
-			}
-
-			const configuredVolume = config.volume;
-			canvas.sounds._configurePlayback(config);
-			if (config.listener) {
-				config.volume = configuredVolume;
-			}
+			const playback = this._computePlayback();
 
 			let applyEffect = false;
 			let hasMuffledEffect = this.sound.effects.findIndex(e => e.type === muffledEffect.type);
 
-			if (hasMuffledEffect > -1 && !config.muffled) {
+			if (hasMuffledEffect > -1 && !playback.muffled) {
 				this.sound.effects[hasMuffledEffect].disconnect();
 				this.sound.effects.splice(hasMuffledEffect, 1);
 				applyEffect = true;
-			} else if (hasMuffledEffect === -1 && config.muffled) {
+			} else if (hasMuffledEffect === -1 && playback.muffled) {
 				const sfx = CONFIG.soundEffects;
 				let effect;
-				if (config.muffled && (muffledEffect?.type in sfx)) {
+				if (playback.muffled && (muffledEffect?.type in sfx)) {
 					const muffledCfg = sfx[muffledEffect.type];
 					effect = new muffledCfg.effectClass(this.sound.context, muffledEffect);
 					this.sound.effects.push(effect);
@@ -166,20 +109,90 @@ const placed_sound_mixin = (base_class) =>
 				this.sound.applyEffects(this.sound.effects);
 			}
 
-			if (this.data.attachTo?.active) {
-				if (this.sourceDocument.hidden) {
-					config.volume = 0;
+			this.sound.volume = playback.volume * this.sound.volume_multiplier;
+
+			if(this.data.panSound) {
+				const currentTime = this.sound.context.currentTime;
+				this.panner.pan.cancelScheduledValues(currentTime);
+				this.panner.pan.setValueAtTime(this.panner.pan.value, currentTime);
+				this.panner.pan.linearRampToValueAtTime(playback.pan, currentTime + 0.03);
+			}
+		}
+
+		/**
+		 * Works out the volume, muffled state, and stereo pan for the sound's listeners.
+		 * A volume of 0 means no listener can hear the sound right now.
+		 *
+		 * @returns {{volume: number, muffled: boolean, pan: number}}
+		 * @private
+		 */
+		_computePlayback() {
+			let {
+				easing = true,
+				walls = false,
+				gmAlways = false,
+				sourceData,
+				radius = 1
+			} = this.data.locationOptions ?? {};
+
+			const sourcePosition = this.sourcePosition;
+
+			// Reuse a single empty fallback so the per-frame cache in
+			// _resolveLevelForSourceData stays hot.
+			sourceData ??= (this._emptySourceData ??= {});
+			const resolvedSourceData = this._resolveLevelForSourceData(sourceData, sourcePosition);
+
+			const source = new CONFIG.Canvas.soundSourceClass({ object: null });
+			source.initialize({
+				x: sourcePosition.x,
+				y: sourcePosition.y,
+				elevation: sourcePosition.elevation ?? 0,
+				radius: canvas.dimensions.distancePixels * radius,
+				walls,
+				...resolvedSourceData
+			});
+
+			const config = { sound: this.sound, source, listener: undefined, volume: 0, walls, muffled: false, pan: 0 };
+
+			const volume = this.data.volume ?? 0.8;
+			// Configure playback volume using the closest listener position
+			const listeners = (gmAlways && game.user.isGM) ? [sourcePosition] : canvas.sounds.getListenerPositions();
+			for (const listener of listeners) {
+				const listenerVolume = volume * source.getVolumeMultiplier(listener, { easing });
+				Object.assign(config, { listener, volume: listenerVolume });
+				const ray = new foundry.canvas.geometry.Ray(listener, sourcePosition);
+				if (this.data.panSound?.active && ray.distance > 0) {
+					const normalizedX = ray.dx / ray.distance; // -1..1
+
+					const pannedValue = soundlib.ease_pan_value(normalizedX, 1.6);
+					let panEaseFactor = 1.0;
+
+					if (this.data.panSound?.innerEaseDistance > 0) {
+						const innerEaseDistance = this.data.panSound?.innerEaseDistance || 0;
+						const outerEaseDistance = (
+							this.data.panSound?.outerEaseDistance || Math.min(innerEaseDistance * 2, radius)
+						);
+						const innerEaseDistancePixels = (innerEaseDistance / canvas.grid.distance) * canvas.grid.size;
+						const outerEaseDistancePixels = (outerEaseDistance / canvas.grid.distance) * canvas.grid.size;
+						panEaseFactor = soundlib.calculate_pan_factor(ray.distance, innerEaseDistancePixels, outerEaseDistancePixels);
+					}
+
+					// Within the ease distance => closer to 0, beyond it => full pan
+					config.pan = pannedValue * panEaseFactor;
 				}
 			}
 
-			this.sound.volume = config.volume * this.sound.volume_multiplier;
-
-			if(this.data.panSound) {
-				const t = this.sound.context.currentTime;
-				this.panner.pan.cancelScheduledValues(t);
-				this.panner.pan.setValueAtTime(this.panner.pan.value, t);
-				this.panner.pan.linearRampToValueAtTime(config.pan, t + 0.03);
+			const configuredVolume = config.volume;
+			canvas.sounds._configurePlayback(config);
+			if (config.listener) {
+				config.volume = configuredVolume;
 			}
+
+			if (this.data.attachTo?.active && this.sourceDocument.hidden) {
+				config.volume = 0;
+			}
+
+			return config;
 		}
 
 		get playData() {
