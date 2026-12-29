@@ -5,6 +5,7 @@
 - *Effects* - Fixed persistent effects causing errors when another effect using the same file ended right after it started
 - *Effects* - Fixed `.stretchTo()` with `requiresLineOfSight: true` throwing an error, and ending the effect while the line of sight was clear
 - *Effects* - Fixed `.loopProperty()` stopping after the first step when `loops` was set
+- *Effects* - Fixed `.loopProperty()` animations speeding up for a moment after switching back to Foundry from another browser tab
 - *Effects & Sounds* - Fixed a linked token's persistent effects & sounds not coming back after reloading Foundry or switching scenes when its actor also had elements using `persistTokenPrototype`
 - *Sounds* - Fixed persistent sounds being deleted when switching scenes
 - *Animations* - Fixed animations doing nothing when played by a GM other than the active GM

@@ -187,6 +187,30 @@ const SequencerAnimationEngine = {
 		}
 
 		attribute.loopDurationDone += this.ticker.deltaMS;
+
+		if (attribute.loopDuration <= 0) {
+			attribute.value = attribute.values[attribute.nextIndex];
+			attribute.loopsDone++;
+			return;
+		}
+
+		if (attribute.loopDurationDone >= attribute.loopDuration) {
+			const stepsDone = Math.floor(attribute.loopDurationDone / attribute.loopDuration);
+			attribute.loopDurationDone %= attribute.loopDuration;
+			attribute.loopsDone += stepsDone;
+
+			const stepsToAdvance = stepsDone % this.loopStepCount(attribute);
+			for (let step = 0; step < stepsToAdvance; step++) {
+				attribute.index = (attribute.index + 1) % attribute.values.length;
+				attribute.nextIndex = (attribute.nextIndex + 1) % attribute.values.length;
+
+				if (!attribute.pingPong && attribute.nextIndex === 0) {
+					attribute.index = 0;
+					attribute.nextIndex = 1;
+				}
+			}
+		}
+
 		attribute.progress = attribute.loopDurationDone / attribute.loopDuration;
 
 		attribute.value = lib.interpolate(
@@ -195,27 +219,6 @@ const SequencerAnimationEngine = {
 			attribute.progress,
 			attribute.ease
 		);
-
-		if (attribute.progress >= 1.0) {
-			attribute.loopDurationDone -= attribute.loopDuration;
-
-			attribute.index = (attribute.index + 1) % attribute.values.length;
-			attribute.nextIndex = (attribute.nextIndex + 1) % attribute.values.length;
-
-			if (!attribute.pingPong && attribute.nextIndex === 0) {
-				attribute.index = 0;
-				attribute.nextIndex = 1;
-			}
-
-			attribute.loopsDone++;
-
-			attribute.value = lib.interpolate(
-				attribute.values[attribute.index],
-				attribute.values[attribute.nextIndex],
-				attribute.progress % 1.0,
-				attribute.ease
-			);
-		}
 	},
 
 	_handleIndefiniteLoop(attribute) {
