@@ -36,6 +36,11 @@ const placed_sound_mixin = (base_class) =>
 
 		movementDuration = 0;
 
+		/**
+		 * The point sound source from the most recent volume calculation, used to draw the sound's radius.
+		 */
+		soundSource = null;
+
 		constructor(...args) {
 			super(...args);
 			if (this.isSourceDestroyed) {
@@ -133,6 +138,7 @@ const placed_sound_mixin = (base_class) =>
 				walls,
 				...resolvedSourceData
 			});
+			this.soundSource = source;
 
 			const config = { sound: this.sound, source, listener: undefined, volume: 0, walls, muffled: false, pan: 0 };
 

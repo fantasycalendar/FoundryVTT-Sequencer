@@ -1,6 +1,5 @@
 import { EffectPlayer, InteractionManager, SelectionManager, } from "../modules/sequencer-interaction-manager.js";
 import * as canvaslib from "../lib/canvas-lib.js";
-import * as lib from "../lib/lib.js";
 import CONSTANTS from "../constants.js";
 import SequencerSoundManager from "../modules/sequencer-sound-manager.js";
 
@@ -111,40 +110,18 @@ export class SequencerInterfaceLayer extends foundry.canvas.layers.InteractionLa
 	}
 
 	_drawVisualizedSounds() {
-		let sound = SelectionManager.hoveredSoundUI;
-		if (!sound || sound.status === SequencerSoundManager.states.ENDED || !sound.data.source) return;
+		const sound = SelectionManager.hoveredSoundUI;
+		const source = sound?.soundSource;
+		if (!source || sound.state === SequencerSoundManager.states.ENDED) return;
 
-		const baseRadius = sound.data.locationOptions?.radius;
-		if (!lib.is_real_number(baseRadius)) return;
-
-		const sourcePos = sound.sourcePosition;
-		let radius = (baseRadius / canvas.grid.distance) * canvas.grid.size;
-		let data = {
-			position: {
-				x: sourcePos.x,
-				y: sourcePos.y
-			},
-			radius: radius,
-			shape: foundry.canvas.geometry.ClockwiseSweepPolygon.create(sourcePos, {
-				type: "sound",
-				radius: radius
-			})
-		};
-
-		for (let constraint of data.shape.config.boundaryShapes) {
-			this.visualizedSound.lineStyle(2, 0xFF4444, 1.0);
-			this.visualizedSound.beginFill(0xFF4444, 0.10);
-			this.visualizedSound.drawShape(constraint);
-			this.visualizedSound.endFill();
-		}
+		this.visualizedSound.beginFill(0x00AAFF, 0.25);
+		this.visualizedSound.lineStyle(2, 0x00AAFF, 1.0);
+		this.visualizedSound.drawShape(source.shape);
+		this.visualizedSound.endFill();
 
 		this.visualizedSound.beginFill(CONSTANTS.COLOR.PRIMARY, 0.5);
 		this.visualizedSound.lineStyle(2, CONSTANTS.COLOR.PRIMARY, 1.0);
-		this.visualizedSound.drawCircle(data.position.x, data.position.y, canvas.grid.size / 4);
-		this.visualizedSound.endFill();
-
-		this.visualizedSound.beginFill(0x00AAFF, 0.25);
-		this.visualizedSound.drawShape(data.shape);
+		this.visualizedSound.drawCircle(source.x, source.y, canvas.grid.size / 4);
 		this.visualizedSound.endFill();
 	}
 
