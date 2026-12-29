@@ -65,7 +65,21 @@ const placed_sound_mixin = (base_class) =>
 		}
 
 		async playSound() {
-			await this.sound.playAtPosition(this.position, this.data.locationOptions?.radius || 1, this.playData);
+			const {
+				baseEffect,
+				muffledEffect = { type: "lowpass", intensity: 5 }
+			} = this.data.locationOptions ?? {};
+			const playback = this._computePlayback();
+			const soundEffects = CONFIG.soundEffects;
+			const effectConfig = (playback.muffled && muffledEffect?.type in soundEffects) ? muffledEffect : baseEffect;
+			if (effectConfig?.type in soundEffects) {
+				this.sound.effects.push(new soundEffects[effectConfig.type].effectClass(this.sound.context, effectConfig));
+			}
+			await this.sound.play({
+				loop: false,
+				...this.playbackOptions,
+				volume: playback.volume * this.sound.volume_multiplier
+			});
 		}
 
 		update() {
@@ -197,32 +211,6 @@ const placed_sound_mixin = (base_class) =>
 			}
 
 			return config;
-		}
-
-		get playData() {
-			let volume = this.data.volume ?? 0.8;
-			if (this.data.attachTo?.active) {
-				if (this.sourceDocument.hidden) {
-					volume = 0;
-				}
-			}
-			// `sourceData ??= {}` would alloc a fresh empty object every
-			// call and defeat the per-frame memoization in
-			// _resolveLevelForSourceData. Reuse a single empty fallback.
-			const baseSourceData = this.data.locationOptions?.sourceData
-				?? (this._emptySourceData ??= {});
-			const sourceData = this._resolveLevelForSourceData(baseSourceData, this.sourcePosition);
-			return {
-				easing: true,
-				walls: false,
-				gmAlways: false,
-				radius: 1,
-				muffledEffect: { type: "lowpass", intensity: 5 },
-				...this.data.locationOptions,
-				sourceData,
-				playbackOptions: this.playbackOptions,
-				volume
-			}
 		}
 
 		/**

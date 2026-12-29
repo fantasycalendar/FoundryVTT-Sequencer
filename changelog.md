@@ -9,6 +9,7 @@
 - *Effects & Sounds* - Fixed a linked token's persistent effects & sounds not coming back after reloading Foundry or switching scenes when its actor also had elements using `persistTokenPrototype`
 - *Sounds* - Fixed persistent sounds being deleted when switching scenes
 - *Sounds* - Fixed sounds using `.atLocation()` playing at the volume of the last selected token instead of the closest one
+- *Sounds* - Fixed sounds using `.atLocation()` getting stuck in the Sequencer Manager when no one could hear them
 - *Animations* - Fixed animations doing nothing when played by a GM other than the active GM
 - *Animations* - Fixed `.closestSquare()` moving tiles, and tokens that aren't square, to the wrong spot
 - *Animations* - Fixed `.fadeOut()` and `.rotateOut()` on tokens starting at the beginning of the animation, and their `delay` being ignored on tiles
