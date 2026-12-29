@@ -65,16 +65,8 @@ const placed_sound_mixin = (base_class) =>
 		}
 
 		async playSound() {
-			const {
-				baseEffect,
-				muffledEffect = { type: "lowpass", intensity: 5 }
-			} = this.data.locationOptions ?? {};
 			const playback = this._computePlayback();
-			const soundEffects = CONFIG.soundEffects;
-			const effectConfig = (playback.muffled && muffledEffect?.type in soundEffects) ? muffledEffect : baseEffect;
-			if (effectConfig?.type in soundEffects) {
-				this.sound.effects.push(new soundEffects[effectConfig.type].effectClass(this.sound.context, effectConfig));
-			}
+			this._updatePositionalEffects(playback.muffled);
 			await this.sound.play({
 				loop: false,
 				...this.playbackOptions,
@@ -85,41 +77,9 @@ const placed_sound_mixin = (base_class) =>
 		update() {
 			if (this.state !== SOUND_STATES.PLAYING) return;
 
-			const {
-				muffledEffect = { type: "lowpass", intensity: 5 }
-			} = this.data.locationOptions ?? {};
-
 			const playback = this._computePlayback();
 
-			let applyEffect = false;
-			let hasMuffledEffect = this.sound.effects.findIndex(e => e.type === muffledEffect.type);
-
-			if (hasMuffledEffect > -1 && !playback.muffled) {
-				this.sound.effects[hasMuffledEffect].disconnect();
-				this.sound.effects.splice(hasMuffledEffect, 1);
-				applyEffect = true;
-			} else if (hasMuffledEffect === -1 && playback.muffled) {
-				const sfx = CONFIG.soundEffects;
-				let effect;
-				if (playback.muffled && (muffledEffect?.type in sfx)) {
-					const muffledCfg = sfx[muffledEffect.type];
-					effect = new muffledCfg.effectClass(this.sound.context, muffledEffect);
-					this.sound.effects.push(effect);
-				}
-				applyEffect = true;
-			}
-
-			let hasPanner = this.sound.effects.findIndex(e => e.type === "panner");
-			if(this.data.panSound) {
-				this.panner ||= this.sound.context.createStereoPanner();
-				this.panner.type = "panner"
-				if (hasPanner === -1) {
-					this.sound.effects.push(this.panner);
-					applyEffect = true;
-				}
-			}
-
-			if(applyEffect) {
+			if (this._updatePositionalEffects(playback.muffled)) {
 				this.sound.applyEffects(this.sound.effects);
 			}
 
@@ -211,6 +171,58 @@ const placed_sound_mixin = (base_class) =>
 			}
 
 			return config;
+		}
+
+		/**
+		 * Applies the muffled effect while the sound is muffled and the base effect otherwise, and adds the
+		 * stereo panner when panning is enabled.
+		 *
+		 * @param {boolean} muffled
+		 * @returns {boolean} Whether the sound's effects changed
+		 * @private
+		 */
+		_updatePositionalEffects(muffled) {
+			let changed = false;
+
+			if (this._positionalEffectMuffled !== muffled) {
+				const {
+					baseEffect,
+					muffledEffect = { type: "lowpass", intensity: 5 }
+				} = this.data.locationOptions ?? {};
+
+				const previousEffect = this._positionalEffect;
+				if (previousEffect) {
+					previousEffect.disconnect();
+					this.sound.effects.splice(this.sound.effects.indexOf(previousEffect), 1);
+				}
+
+				this._positionalEffect = (muffled ? this._createSoundEffect(muffledEffect) : undefined)
+					?? this._createSoundEffect(baseEffect);
+				if (this._positionalEffect) {
+					this.sound.effects.push(this._positionalEffect);
+				}
+
+				this._positionalEffectMuffled = muffled;
+				changed = !!(previousEffect || this._positionalEffect);
+			}
+
+			if (this.data.panSound && !this.panner) {
+				this.panner = this.sound.context.createStereoPanner();
+				this.sound.effects.push(this.panner);
+				changed = true;
+			}
+
+			return changed;
+		}
+
+		/**
+		 * @param {{type: string, intensity: number}|undefined} effectConfig
+		 * @returns {AudioNode|undefined}
+		 * @private
+		 */
+		_createSoundEffect(effectConfig) {
+			const soundEffect = CONFIG.soundEffects[effectConfig?.type];
+			return soundEffect ? new soundEffect.effectClass(this.sound.context, effectConfig) : undefined;
 		}
 
 		/**
