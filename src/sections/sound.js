@@ -412,8 +412,8 @@ class SoundSection extends Section {
 	 *
 	 * @param {boolean} [inBool=true]
 	 * @param {object} [inOptions]
-	 * @param {number} [inOptions.innerEaseDistance=0] - distance within which the pan is at full strength
-	 * @param {number} [inOptions.outerEaseDistance=0] - distance beyond which the pan stops easing; must be greater than `innerEaseDistance` when both are non-zero
+	 * @param {number} [inOptions.innerEaseDistance=0] - distance in scene units within which the sound stays centered; at `0`, the sound pans fully at any distance. Must be smaller than the sound's radius, or the sound won't pan
+	 * @param {number} [inOptions.outerEaseDistance=0] - distance in scene units at which the pan reaches full strength; at `0`, it is twice `innerEaseDistance`, up to the sound's radius. Must be greater than `innerEaseDistance` when both are non-zero
 	 * @returns {SoundSection}
 	 */
 	panSound(inBool = true, inOptions = {}) {

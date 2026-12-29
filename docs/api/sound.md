@@ -527,14 +527,16 @@ Examples:
 ```js
 .panSound()
 .panSound(true)
-.panSound(true, { innerEaseDistance: 200, outerEaseDistance: 1000 })
+.panSound(true, { innerEaseDistance: 5, outerEaseDistance: 15 })
 ```
 
 Causes the sound to pan stereo (left/right) based on the position of the sound relative to the listener. Combine with [`.atLocation()`](#at-location) and [`.toLocation()`](#to-location) (or [`.moveTowards()`](#move-towards)) to give the sound a meaningful direction.
 
 The options object accepts:
-- `innerEaseDistance: number` (default `0`) - distance (in pixels) within which the pan is at full strength
-- `outerEaseDistance: number` (default `0`) - distance (in pixels) beyond which the pan stops easing; must be greater than `innerEaseDistance` when both are non-zero
+- `innerEaseDistance: number` (default `0`) - distance (in feet or other scene units) within which the sound stays centered. At `0`, the sound pans fully at any distance.
+- `outerEaseDistance: number` (default `0`) - distance (in feet or other scene units) at which the pan reaches full strength. At `0`, it is twice `innerEaseDistance`, up to the sound's [`.radius()`](#radius). Must be greater than `innerEaseDistance` when both are non-zero.
+
+**Note:** `innerEaseDistance` must be smaller than the sound's radius, or the sound won't pan.
 
 
 ## Base Effect
